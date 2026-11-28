@@ -98,8 +98,8 @@ WAF/反代应覆盖或按标准追加真实连接来源地址，并限制回源�
 已提供 GHCR 镜像（Linux amd64/arm64），可使用固定版本或 latest：
 
 ```bash
-docker pull ghcr.io/gaolujie1989/frp-otp:v0.1.3
-docker run --rm ghcr.io/gaolujie1989/frp-otp:v0.1.3 -v
+docker pull ghcr.io/gaolujie1989/frp-otp:v0.1.4
+docker run --rm ghcr.io/gaolujie1989/frp-otp:v0.1.4 -v
 ```
 
 填好配置后启动：
@@ -108,7 +108,7 @@ docker run --rm ghcr.io/gaolujie1989/frp-otp:v0.1.3 -v
 docker run -d --name frp-otp --restart unless-stopped \
   -p 127.0.0.1:9000:9000 \
   -v "$(pwd)/frp.otp.json:/etc/frp-otp.json:ro" \
-  ghcr.io/gaolujie1989/frp-otp:v0.1.3
+  ghcr.io/gaolujie1989/frp-otp:v0.1.4
 ```
 
 配置中的 BindAddress 需为 `0.0.0.0:9000`，密钥需先生成。配置文件需要能被容器 UID 65532 读取。镜像的版本标签对应同名 Git tag 的源代码，latest 指向最近发布的版本。
@@ -140,7 +140,7 @@ make vet
 node --test scripts/page.test.cjs
 ```
 
-授权提交和剪贴板行为测试需要 Node.js 18 或更新版本。授权页的“读取剪贴板”仅填入 6 位数字，不自动提交；浏览器通常要求 HTTPS 或 localhost，读取失败时仍可手动输入或粘贴。提交结果显示在表单上方，成功和失败均保留表单。
+授权提交和剪贴板行为测试需要 Node.js 18 或更新版本。授权页的“读取剪贴板”仅填入 6 位数字，不自动提交；浏览器通常要求 HTTPS 或 localhost，读取失败时仍可手动输入或粘贴。提交结果显示在验证码输入框上方，页面无需跳转。
 
 本项目 fork 自 [csg2008/frp-otp](https://github.com/csg2008/frp-otp)，保留 Apache-2.0 许可证。
 

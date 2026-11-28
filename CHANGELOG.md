@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.4 - 2026-11-28
+
+- Submit authorization using fetch so reloading or reopening the page does not replay the POST.
+- Return JSON from `POST /knock` and redirect legacy `GET /knock` links to the authorization page.
+- Prevent duplicate submissions while a request is pending.
+
 ## v0.1.3 - 2026-11-28
 
 - Install the FRP authorization page as a standalone PWA and generate OTP codes offline.
