@@ -46,8 +46,14 @@ func TestPWAResources(t *testing.T) {
 		t.Fatalf("invalid PWA manifest: %v, %+v", err, manifest)
 	}
 
+	w = perform(s, http.MethodGet, "/", "198.51.100.1:1234", "", "")
+	if strings.Contains(w.Body.String(), "<form") || !strings.Contains(w.Body.String(), `id="submit-authorization" type="button"`) ||
+		!strings.Contains(w.Header().Get("Content-Security-Policy"), "connect-src 'self'") {
+		t.Fatal("online page must allow same-origin fetch and use a button without form navigation")
+	}
+
 	w = perform(s, http.MethodGet, "/pwa/offline", "198.51.100.1:1234", "", "")
-	if !strings.Contains(w.Body.String(), `id="submit-authorization" type="submit" disabled`) ||
+	if !strings.Contains(w.Body.String(), `id="submit-authorization" type="button" disabled`) ||
 		strings.Contains(w.Body.String(), s.cfg.Secret) || w.Header().Get("Content-Security-Policy") != pageCSP {
 		t.Fatal("offline page must use the page CSP, omit the secret, and disable authorization")
 	}

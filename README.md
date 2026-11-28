@@ -35,7 +35,7 @@ make build
 
 没有 `start` 子命令。`-e web` 是默认入口。配置错误和端口占用会以非零状态退出。未知配置字段会报错，旧配置需要替换。
 
-访问 `http://服务器地址:9000/` 或 `/knock`，提交动态验证码授权当前 IP。GET 请求只显示表单，授权只接受 POST。
+打开 `http://服务器地址:9000/`，点击「授权当前 IP」提交验证码。页面用 `fetch` 向 `POST /knock` 发送 `application/x-www-form-urlencoded` 格式的 `code` 字段，并在当前页面显示 JSON 响应中的 `message`。旧的 `GET /knock` 书签会跳转到首页。
 
 每个来源 IP 在一分钟内最多允许五次失败验证，达到上限后必须等窗口结束；一次失败后立即输入正确验证码仍可授权。授权时长由 `grant_duration` 配置，默认四小时。验证码在有效时间步内可以重复验证；这不是严格的单次令牌系统。
 
@@ -140,7 +140,7 @@ make vet
 node --test scripts/page.test.cjs
 ```
 
-剪贴板行为测试需要 Node.js 18 或更新版本。授权页的“读取剪贴板”仅填入 6 位数字，不自动提交；浏览器通常要求 HTTPS 或 localhost，读取失败时仍可手动输入或粘贴。提交结果显示在表单上方，成功和失败均保留表单。
+授权提交和剪贴板行为测试需要 Node.js 18 或更新版本。授权页的“读取剪贴板”仅填入 6 位数字，不自动提交；浏览器通常要求 HTTPS 或 localhost，读取失败时仍可手动输入或粘贴。提交结果显示在表单上方，成功和失败均保留表单。
 
 本项目 fork 自 [csg2008/frp-otp](https://github.com/csg2008/frp-otp)，保留 Apache-2.0 许可证。
 

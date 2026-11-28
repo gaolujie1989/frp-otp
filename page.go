@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-var formTemplate = template.Must(template.New("form").Parse(`<!doctype html>
+var authorizationTemplate = template.Must(template.New("authorization").Parse(`<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
@@ -27,15 +27,16 @@ var formTemplate = template.Must(template.New("form").Parse(`<!doctype html>
   {{else}}
   <p class="description">输入动态验证码，允许当前 IP 在 {{.Duration}} 内建立连接。</p>
   {{end}}
-  <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" data-kind="{{.Kind}}"{{if not .Message}} hidden{{end}}>{{.Message}}</p>
-  <form id="authorize" method="post" action="/knock">
+  <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+  <div id="authorize">
     <label for="code">动态验证码</label>
-    <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 位动态验证码" required>
+    <input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 位动态验证码" required>
     <div class="actions">
       <button id="read-clipboard" class="secondary" type="button">读取剪贴板</button>
-      <button id="submit-authorization" type="submit"{{if .Offline}} disabled{{end}}>授权当前 IP</button>
+      <button id="submit-authorization" type="button"{{if .Offline}} disabled{{end}}>授权当前 IP</button>
     </div>
-  </form>
+  </div>
+  <noscript><p>授权需要启用 JavaScript。</p></noscript>
   <section id="local-otp" hidden>
     <div id="generated-otp" class="generated" hidden>
       <div>
@@ -67,26 +68,15 @@ var formTemplate = template.Must(template.New("form").Parse(`<!doctype html>
 </body>
 </html>`))
 
-const pageCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+const pageCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
-type formPage struct {
+type authorizationPage struct {
 	Duration string
-	Message  string
-	Kind     string
 	Offline  bool
 }
 
-func (s *Server) renderForm(w http.ResponseWriter, status int, message string) {
-	kind := "success"
-	if status >= http.StatusBadRequest {
-		kind = "error"
-	}
-	writeForm(w, status, formPage{Duration: s.cfg.grantDuration.String(), Message: message, Kind: kind})
-}
-
-func writeForm(w http.ResponseWriter, status int, page formPage) {
+func renderAuthorizationPage(w http.ResponseWriter, page authorizationPage) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", pageCSP)
-	w.WriteHeader(status)
-	_ = formTemplate.Execute(w, page)
+	_ = authorizationTemplate.Execute(w, page)
 }

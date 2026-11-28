@@ -8,10 +8,11 @@ const script = fs.readFileSync('web/page.js', 'utf8');
 const totpScript = fs.readFileSync('web/totp.js', 'utf8');
 const { webcrypto } = require('node:crypto');
 
-function page(readText) {
+function page(readText, fetch) {
   const elements = {
-    code: { value: '999999', focus() { this.focused = true; }, dispatchEvent() {} },
+    code: { addEventListener(type, listener) { this[type] = listener; }, reportValidity() { return /^[0-9]{6}$/.test(this.value); }, value: '999999', focus() { this.focused = true; }, dispatchEvent() {} },
     status: { textContent: '', hidden: true, dataset: {} },
+    'submit-authorization': { disabled: false, addEventListener(type, listener) { this[type] = listener; } },
     'read-clipboard': { disabled: false, addEventListener(type, listener) { this[type] = listener; } },
   };
   const navigator = readText ? { clipboard: { readText } } : {};
@@ -21,6 +22,8 @@ function page(readText) {
     window: { addEventListener() {} },
     Event,
     navigator,
+    URLSearchParams,
+    fetch,
   });
   return elements;
 }
@@ -68,6 +71,51 @@ test('clipboard button is disabled while a read is pending and restored afterwar
   resolve('123456');
   await pending;
   assert.equal(elements['read-clipboard'].disabled, false);
+});
+
+test('authorizes only on user action, posts only the code, and suppresses concurrent requests', async () => {
+  const requests = [];
+  let respond;
+  const elements = page(async () => '012345', (url, options) => {
+    requests.push([url, options.method, options.body.toString(), options.headers.Accept]);
+    return new Promise(resolve => { respond = resolve; });
+  });
+  const button = elements['submit-authorization'];
+  await elements['read-clipboard'].click();
+  assert.deepEqual(requests, []);
+  const pending = button.click();
+  assert.equal(button.disabled, true);
+  await button.click();
+  elements.code.keydown({ key: 'Enter', preventDefault() {} });
+  assert.deepEqual(requests, [['/knock', 'POST', 'code=012345', 'application/json']]);
+  respond({ ok: true, json: async () => ({ message: '验证成功' }) });
+  await pending;
+  assert.equal(elements.status.textContent, '验证成功');
+  assert.equal(elements.status.dataset.kind, 'success');
+  assert.equal(button.disabled, false);
+});
+
+test('blocks offline and invalid submissions, handles errors, and permits manual retry', async () => {
+  let calls = 0;
+  const elements = page(undefined, async () => {
+    if (++calls === 1) return { ok: false, json: async () => ({ message: '请等待 60 秒后重试' }) };
+    throw new Error('offline');
+  });
+  const button = elements['submit-authorization'];
+  button.disabled = true;
+  await button.click();
+  button.disabled = false;
+  elements.code.value = '';
+  await button.click();
+  assert.equal(calls, 0);
+  elements.code.value = '012345';
+  await button.click();
+  assert.match(elements.status.textContent, /60/);
+  assert.equal(elements.status.dataset.kind, 'error');
+  await button.click();
+  assert.match(elements.status.textContent, /手动重试/);
+  assert.equal(button.disabled, false);
+  assert.equal(calls, 2);
 });
 
 test('TOTP matches RFC 6238 Appendix B for SHA-1, SHA-256 and SHA-512', async () => {
