@@ -191,6 +191,10 @@ func (s *Server) authorize(ip netip.Addr, code string) int {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if r.URL.Path == "/sw.js" || strings.HasPrefix(r.URL.Path, "/pwa/") {
+		servePWA(w, r)
+		return
+	}
 	switch r.URL.Path {
 	case "/", "/knock":
 		if r.Method == http.MethodGet {
