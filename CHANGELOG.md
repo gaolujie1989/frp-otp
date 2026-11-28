@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.3 - 2026-11-28
+
+- Install the FRP authorization page as a standalone PWA and generate OTP codes offline.
+- Save the OTP key and algorithm in browser local storage, and automatically fill the current SHA-512 code.
+- Add a copy button for generated codes and keep clipboard reading, manual entry, and explicit authorization.
+
 ## v0.1.2 - 2026-11-01
 
 - Enlarge OTP inputs and buttons with a responsive layout for mobile use.
