@@ -3,6 +3,7 @@
 const code = document.getElementById('code');
 const status = document.getElementById('status');
 const clipboardButton = document.getElementById('read-clipboard');
+const submitButton = document.getElementById('submit-authorization');
 
 function showStatus(message, kind) {
   status.textContent = message;
@@ -35,8 +36,6 @@ clipboardButton.addEventListener('click', async () => {
 
 function startLocalOTP() {
   const storageKey = 'frp-otp.settings';
-  const form = document.getElementById('authorize');
-  const submitButton = document.getElementById('submit-authorization');
   const panel = document.getElementById('local-otp');
   const details = document.getElementById('otp-settings');
   const secret = document.getElementById('otp-key');
@@ -52,7 +51,6 @@ function startLocalOTP() {
   let config;
   let autoValue;
   let displayedStep;
-  let submitting = false;
 
   function report(message, kind = 'error') {
     notice.textContent = message;
@@ -195,23 +193,38 @@ function startLocalOTP() {
     }
   });
 
-  form.addEventListener('submit', async (event) => {
-    if (submitButton.disabled || submitting) {
-      event.preventDefault();
-      return;
-    }
-    if (!config || autoValue === undefined || code.value !== autoValue || displayedStep === currentStep()) return;
-    event.preventDefault();
+  return async function prepareAuthorizationCode() {
+    if (!config || autoValue === undefined || code.value !== autoValue || displayedStep === currentStep()) return true;
     const settings = config;
-    submitting = true;
     await refresh();
-    submitting = false;
-    if (config !== settings || displayedStep !== currentStep()) {
-      report('验证码正在刷新，请重试。');
-      return;
-    }
-    form.requestSubmit(event.submitter ?? submitButton);
-  });
+    if (config === settings && displayedStep === currentStep()) return true;
+    showStatus('验证码正在刷新，请重试。', 'error');
+    return false;
+  };
+}
+
+async function authorize() {
+  if (submitButton.disabled) return;
+  if (!code.reportValidity()) return;
+  submitButton.disabled = true;
+  try {
+    if (prepareAuthorizationCode && !await prepareAuthorizationCode()) return;
+    if (!code.reportValidity()) return;
+    const response = await fetch('/knock', {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new URLSearchParams({ code: code.value }),
+      mode: 'same-origin',
+      redirect: 'error',
+    });
+    const result = await response.json();
+    if (typeof result?.message !== 'string' || !result.message) throw new Error('Invalid authorization response');
+    showStatus(result.message, response.ok ? 'success' : 'error');
+  } catch {
+    showStatus('无法确认授权结果，请检查网络后手动重试。', 'error');
+  } finally {
+    submitButton.disabled = false;
+  }
 }
 
 function startPWA() {
@@ -241,5 +254,12 @@ function startPWA() {
   }
 }
 
-startLocalOTP();
+const prepareAuthorizationCode = startLocalOTP();
+submitButton.addEventListener('click', authorize);
+code.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    if (!event.repeat) void authorize();
+  }
+});
 startPWA();

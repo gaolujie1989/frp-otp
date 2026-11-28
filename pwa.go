@@ -24,7 +24,7 @@ var serviceWorker = buildServiceWorker()
 
 func buildServiceWorker() string {
 	hash := sha256.New()
-	hash.Write([]byte(formTemplate.Tree.Root.String()))
+	hash.Write([]byte(authorizationTemplate.Tree.Root.String()))
 	entries, err := fs.ReadDir(pwaFiles, "web")
 	if err != nil {
 		panic(err)
@@ -63,7 +63,7 @@ func servePWA(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Security-Policy", pageCSP)
 			return
 		}
-		writeForm(w, http.StatusOK, formPage{Offline: true})
+		renderAuthorizationPage(w, authorizationPage{Offline: true})
 	default:
 		name := strings.TrimPrefix(r.URL.Path, "/pwa/")
 		contentType := pwaTypes[path.Ext(name)]

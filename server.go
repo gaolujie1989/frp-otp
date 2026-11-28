@@ -196,17 +196,24 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
-	case "/", "/knock":
-		if r.Method == http.MethodGet {
-			s.renderForm(w, http.StatusOK, "")
+	case "/":
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		if r.URL.Path != "/knock" || r.Method != http.MethodPost {
+		renderAuthorizationPage(w, authorizationPage{Duration: s.cfg.grantDuration.String()})
+	case "/knock":
+		switch r.Method {
+		case http.MethodGet:
+			// Older bookmarks point to this path.
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+		case http.MethodPost:
+			s.knock(w, r)
+		default:
 			w.Header().Set("Allow", "GET, POST")
-			http.Error(w, "method not allowed", 405)
-			return
+			writeKnockResult(w, http.StatusMethodNotAllowed, "method not allowed")
 		}
-		s.knock(w, r)
 	case "/handler":
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")
@@ -222,24 +229,34 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) knock(w http.ResponseWriter, r *http.Request) {
 	ip, err := clientIP(r)
 	if err != nil {
-		s.renderForm(w, http.StatusBadRequest, "无法识别当前 IP，请检查代理配置后重试。")
+		writeKnockResult(w, http.StatusBadRequest, "无法识别当前 IP，请检查代理配置后重试。")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	if err := r.ParseForm(); err != nil {
-		s.renderForm(w, http.StatusBadRequest, "提交内容无效，请重新输入 6 位动态验证码。")
+		writeKnockResult(w, http.StatusBadRequest, "提交内容无效，请重新输入 6 位动态验证码。")
 		return
 	}
 	status := s.authorize(ip, r.PostForm.Get("code"))
 	switch status {
 	case http.StatusOK:
-		s.renderForm(w, status, fmt.Sprintf("验证成功，IP %s 已放行 %s；已有连接不会在授权到期时断开。", ip, s.cfg.grantDuration))
+		writeKnockResult(w, status, fmt.Sprintf("验证成功，IP %s 已放行 %s；已有连接不会在授权到期时断开。", ip, s.cfg.grantDuration))
 	case http.StatusTooManyRequests:
 		w.Header().Set("Retry-After", "60")
-		s.renderForm(w, status, "尝试次数过多，请等待 60 秒后重试。")
+		writeKnockResult(w, status, "尝试次数过多，请等待 60 秒后重试。")
 	default:
-		s.renderForm(w, status, "验证码错误或已过期，请重新输入。")
+		writeKnockResult(w, status, "验证码错误或已过期，请重新输入。")
 	}
+}
+
+type knockResult struct {
+	Message string `json:"message"`
+}
+
+func writeKnockResult(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(knockResult{Message: message})
 }
 
 func supportedProxy(typ string) bool {
