@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.5 - 2026-12-02
+
+- Add camera scanning and local QR image import to the authorization page and PWA.
+- Fill in the TOTP key and algorithm for review before saving to the browser.
+- Bundle the QR decoder for offline import.
+
 ## v0.1.4 - 2026-11-28
 
 - Submit authorization using fetch so reloading or reopening the page does not replay the POST.
