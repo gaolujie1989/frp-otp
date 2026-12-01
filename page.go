@@ -17,6 +17,8 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
   <link rel="apple-touch-icon" href="/pwa/icon-192.png">
   <link rel="stylesheet" href="/pwa/page.css">
   <script defer src="/pwa/totp.js"></script>
+  <script defer src="/pwa/jsqr.min.js"></script>
+  <script defer src="/pwa/qr-import.js"></script>
   <script defer src="/pwa/page.js"></script>
 </head>
 <body>
@@ -48,6 +50,7 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
     <details id="otp-settings">
       <summary>本机 OTP 设置</summary>
       <p class="note">密钥和算法只保存在当前浏览器。请在自己的设备上保存。</p>
+      <button id="scan-otp" class="secondary" type="button" hidden disabled>扫码添加</button>
       <label for="otp-key">OTP Key（Base32）</label>
       <input id="otp-key" type="password" autocomplete="off" spellcheck="false" placeholder="输入或粘贴密钥">
       <label for="otp-algorithm">算法</label>
@@ -65,6 +68,17 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
   </section>
   <button id="install-app" class="secondary install" type="button" hidden>安装到桌面</button>
 </main>
+<dialog id="otp-scanner" aria-labelledby="otp-scanner-title">
+  <h2 id="otp-scanner-title">扫描 OTP 二维码</h2>
+  <video id="otp-camera" autoplay playsinline muted hidden></video>
+  <p id="scan-status" class="note" role="status"></p>
+  <label for="otp-qr-image">从二维码图片导入</label>
+  <input id="otp-qr-image" type="file" accept="image/*">
+  <div class="actions">
+    <button id="restart-scan" class="secondary" type="button" hidden>开启摄像头</button>
+    <button id="close-scan" class="secondary" type="button" autofocus>关闭</button>
+  </div>
+</dialog>
 </body>
 </html>`))
 

@@ -6,6 +6,8 @@ const offlinePage = '/pwa/offline';
 const assets = [
   '/pwa/page.css',
   '/pwa/totp.js',
+  '/pwa/jsqr.min.js',
+  '/pwa/qr-import.js',
   '/pwa/page.js',
   '/pwa/manifest.webmanifest',
   '/pwa/icon-192.png',
