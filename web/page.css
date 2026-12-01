@@ -1,39 +1,85 @@
+:root {
+  color-scheme: light dark;
+  --page-bg: #f3f5f8;
+  --surface: #fff;
+  --text: #182235;
+  --muted: #526077;
+  --placeholder: #68758b;
+  --border: #e0e5ed;
+  --control-border: #9aa8bc;
+  --primary: #1d4ed8;
+  --accent: #1d4ed8;
+  --focus: #93b4ff;
+  --success-bg: #eef9f1;
+  --success-border: #a8d5b7;
+  --success-text: #205e35;
+  --error-bg: #fff1f1;
+  --error-border: #efb3b3;
+  --error-text: #922626;
+  --shadow: #1822350a;
+  --backdrop: #18223599;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-bg: #101722;
+    --surface: #1a2434;
+    --text: #edf2fa;
+    --muted: #b5c1d4;
+    --placeholder: #a0afc6;
+    --border: #344257;
+    --control-border: #647792;
+    --primary: #396adc;
+    --accent: #a8c2ff;
+    --focus: #9abbff;
+    --success-bg: #173327;
+    --success-border: #42775b;
+    --success-text: #b0e4c1;
+    --error-bg: #3a222a;
+    --error-border: #a65967;
+    --error-text: #ffc1c9;
+    --shadow: #0004;
+    --backdrop: #0009;
+  }
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; min-height: 100svh; padding: 20px; display: grid; place-items: center; background: #f3f5f8; color: #182235; font-family: system-ui, sans-serif; }
-main { width: 100%; max-width: 480px; padding: 28px; background: #fff; border: 1px solid #e0e5ed; border-radius: 16px; box-shadow: 0 8px 32px #1822350a; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; padding: 20px; display: grid; place-items: center; background: var(--page-bg); color: var(--text); font-family: system-ui, sans-serif; }
+main { width: 100%; max-width: 480px; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 8px 32px var(--shadow); }
 h1 { margin: 0 0 12px; font-size: 26px; }
 p { line-height: 1.6; }
-.description { margin: 0 0 24px; color: #526077; }
+.description { margin: 0 0 24px; color: var(--muted); }
+a { color: var(--accent); }
 label { display: block; margin-bottom: 8px; font-weight: 600; }
-input { width: 100%; min-height: 56px; padding: 12px 16px; border: 1px solid #9aa8bc; border-radius: 8px; color: inherit; background: #fff; font: inherit; font-size: 24px; }
-input::placeholder { font-size: 18px; color: #68758b; }
+input { width: 100%; min-height: 56px; padding: 12px 16px; border: 1px solid var(--control-border); border-radius: 8px; color: inherit; background: var(--surface); font: inherit; font-size: 24px; }
+input::placeholder { font-size: 18px; color: var(--placeholder); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-button { flex: 1 1 180px; min-height: 48px; padding: 12px 16px; border: 1px solid #1d4ed8; border-radius: 8px; background: #1d4ed8; color: #fff; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
-button.secondary { background: #fff; color: #1d4ed8; }
+button { flex: 1 1 180px; min-height: 48px; padding: 12px 16px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: #fff; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+button.secondary { border-color: var(--accent); background: var(--surface); color: var(--accent); }
 button:disabled { opacity: .6; cursor: default; }
-input:focus-visible, button:focus-visible { outline: 3px solid #93b4ff; outline-offset: 3px; }
-.status { margin: 0 0 20px; padding: 12px 14px; border: 1px solid #a8d5b7; border-radius: 8px; background: #eef9f1; color: #205e35; overflow-wrap: anywhere; }
-.status[data-kind="error"] { border-color: #efb3b3; background: #fff1f1; color: #922626; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.status { margin: 0 0 20px; padding: 12px 14px; border: 1px solid var(--success-border); border-radius: 8px; background: var(--success-bg); color: var(--success-text); overflow-wrap: anywhere; }
+.status[data-kind="error"] { border-color: var(--error-border); background: var(--error-bg); color: var(--error-text); }
 @media (max-width: 360px) { main { padding: 20px; } }
 
 [hidden] { display: none !important; }
-#local-otp { margin-top: 22px; border-top: 1px solid #e0e5ed; }
+#local-otp { margin-top: 22px; border-top: 1px solid var(--border); }
 .generated { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .generated button { flex: 0 1 auto; }
 .otp { display: block; font-size: 30px; font-variant-numeric: tabular-nums; letter-spacing: .12em; }
-.countdown, .note { color: #526077; font-size: 14px; }
+.countdown, .note { color: var(--muted); font-size: 14px; }
 details { margin-top: 16px; }
 summary { cursor: pointer; font-weight: 600; }
 details input, details select { min-height: 44px; font-size: 16px; }
 details input { margin-bottom: 16px; }
-details select { width: 100%; padding: 8px 12px; border: 1px solid #9aa8bc; border-radius: 8px; color: inherit; background: #fff; }
+details select { width: 100%; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: 8px; color: inherit; background: var(--surface); }
 details .actions button, .install { font-size: 16px; }
 .otp-status { margin: 12px 0 0; }
 .install { width: 100%; margin-top: 16px; }
 #scan-otp { width: 100%; margin-bottom: 16px; font-size: 16px; }
-#otp-scanner { width: calc(100% - 32px); max-width: 448px; padding: 20px; border: 1px solid #e0e5ed; border-radius: 16px; color: inherit; }
-#otp-scanner::backdrop { background: #18223599; }
+#otp-scanner { width: calc(100% - 32px); max-width: 448px; padding: 20px; border: 1px solid var(--border); border-radius: 16px; color: inherit; background: var(--surface); }
+#otp-scanner::backdrop { background: var(--backdrop, #18223599); }
 #otp-scanner h2 { margin: 0 0 12px; font-size: 20px; }
 #otp-camera { display: block; width: 100%; max-height: min(36vh, 280px); border-radius: 8px; background: #182235; }
-#scan-status[data-kind="error"] { color: #922626; }
+#scan-status[data-kind="error"] { color: var(--error-text); }
 #otp-qr-image, #otp-scanner button { min-height: 44px; font-size: 16px; }

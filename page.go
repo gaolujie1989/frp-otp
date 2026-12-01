@@ -10,8 +10,10 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>FRP 访问授权</title>
-  <meta name="theme-color" content="#1d4ed8">
+  <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101722" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="/pwa/manifest.webmanifest">
   <link rel="icon" href="/pwa/icon-192.png">
   <link rel="apple-touch-icon" href="/pwa/icon-192.png">
