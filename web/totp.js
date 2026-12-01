@@ -5,8 +5,12 @@ const totp = (() => {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const algorithms = ['SHA-1', 'SHA-256', 'SHA-512'];
 
+  function normalizeSecret(secret) {
+    return secret.replace(/\s/g, '').toUpperCase().replace(/=+$/, '');
+  }
+
   function decodeBase32(secret) {
-    const encoded = secret.replace(/\s/g, '').toUpperCase().replace(/=+$/, '');
+    const encoded = normalizeSecret(secret);
     if (!/^[A-Z2-7]+$/.test(encoded) || [1, 3, 6].includes(encoded.length % 8)) {
       throw new Error('Invalid Base32 key');
     }
@@ -32,6 +36,37 @@ const totp = (() => {
     return crypto.subtle.importKey('raw', decodeBase32(secret), { name: 'HMAC', hash: algorithm }, false, ['sign']);
   }
 
+  function parseURI(text) {
+    let uri;
+    try {
+      uri = new URL(text);
+    } catch {
+      throw new Error('请扫描 TOTP 设置二维码（otpauth://totp/）。');
+    }
+    if (uri.protocol !== 'otpauth:' || uri.host.toLowerCase() !== 'totp' || uri.username || uri.password) {
+      throw new Error('请扫描 TOTP 设置二维码（otpauth://totp/）。');
+    }
+
+    const params = uri.searchParams;
+    if (['secret', 'algorithm', 'digits', 'period'].some(name => params.getAll(name).length > 1)) {
+      throw new Error('二维码包含重复的 OTP 设置。');
+    }
+    if ((params.get('digits') ?? '6') !== '6' || (params.get('period') ?? '30') !== '30') {
+      throw new Error('仅支持 6 位验证码和 30 秒周期。');
+    }
+    const hash = (params.get('algorithm') ?? 'SHA1').toUpperCase();
+    const algorithm = algorithms.find(name => name === hash || name.replace('-', '') === hash);
+    if (!algorithm) throw new Error('二维码使用了不支持的 OTP 算法。');
+
+    const secret = normalizeSecret(params.get('secret') ?? '');
+    try {
+      decodeBase32(secret);
+    } catch {
+      throw new Error('二维码缺少有效的 Base32 密钥。');
+    }
+    return { secret, algorithm };
+  }
+
   async function generate(key, step, digits = 6) {
     const counter = new DataView(new ArrayBuffer(8));
     counter.setBigUint64(0, BigInt(step));
@@ -41,5 +76,5 @@ const totp = (() => {
     return String(value % 10 ** digits).padStart(digits, '0');
   }
 
-  return { periodMs, importKey, generate };
+  return { periodMs, normalizeSecret, importKey, parseURI, generate };
 })();

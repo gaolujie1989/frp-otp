@@ -40,6 +40,7 @@ function startLocalOTP() {
   const details = document.getElementById('otp-settings');
   const secret = document.getElementById('otp-key');
   const algorithm = document.getElementById('otp-algorithm');
+  const scan = document.getElementById('scan-otp');
   const save = document.getElementById('save-otp');
   const clear = document.getElementById('clear-otp');
   const generated = document.getElementById('generated-otp');
@@ -124,6 +125,7 @@ function startLocalOTP() {
     } finally {
       clear.disabled = !stored;
       save.disabled = false;
+      scan.disabled = false;
     }
   }
 
@@ -137,12 +139,22 @@ function startLocalOTP() {
   });
   window.addEventListener('pageshow', refresh);
 
+  if (typeof startQRImport === 'function') {
+    startQRImport((text) => {
+      const scanned = totp.parseURI(text);
+      secret.value = scanned.secret;
+      algorithm.value = scanned.algorithm;
+      report('已识别密钥和算法，请点击“保存到本机”。', 'success');
+    });
+  }
+
   save.addEventListener('click', async () => {
-    const value = secret.value.replace(/\s/g, '').toUpperCase().replace(/=+$/, '');
+    const value = totp.normalizeSecret(secret.value);
     const selected = algorithm.value;
     const wasClearDisabled = clear.disabled;
     save.disabled = true;
     clear.disabled = true;
+    scan.disabled = true;
     try {
       let key;
       try {
@@ -160,6 +172,7 @@ function startLocalOTP() {
       report('浏览器无法保存本机设置。');
     } finally {
       save.disabled = false;
+      scan.disabled = false;
       clear.disabled = config ? false : wasClearDisabled;
     }
   });

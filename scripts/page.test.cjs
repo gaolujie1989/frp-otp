@@ -139,3 +139,30 @@ test('TOTP matches RFC 6238 Appendix B for SHA-1, SHA-256 and SHA-512', async ()
   await assert.rejects(totp.importKey('invalid-32', 'SHA-512'), /Base32/);
   await assert.rejects(totp.importKey('MY======', 'MD5'), /algorithm/);
 });
+
+test('reads standard TOTP provisioning URIs and respects explicit and default algorithms', () => {
+  const totp = vm.runInNewContext(totpScript + '\ntotp;', { URL });
+  const frp = 'otpauth://totp/frp-otp:access?algorithm=SHA512&digits=6&issuer=frp-otp&period=30&secret=JBSWY3DPEHPK3PXP';
+  assert.deepEqual({ ...totp.parseURI(frp) }, { secret: 'JBSWY3DPEHPK3PXP', algorithm: 'SHA-512' });
+  const defaults = 'otpauth://totp/Example%3Aaccess?secret=my%3D%3D%3D%3D%3D%3D';
+  assert.deepEqual({ ...totp.parseURI(defaults) }, { secret: 'MY', algorithm: 'SHA-1' });
+  assert.equal(totp.parseURI(defaults + '&algorithm=sha-256').algorithm, 'SHA-256');
+});
+
+test('rejects unrelated QR codes and TOTP configurations that the page cannot generate', () => {
+  const totp = vm.runInNewContext(totpScript + '\ntotp;', { URL });
+  const base = 'otpauth://totp/example?secret=MY';
+  for (const [text, message] of [
+    ['some text', /TOTP/],
+    ['https://example.com/?secret=MY', /TOTP/],
+    ['otpauth://hotp/example?secret=MY&counter=0', /TOTP/],
+    ['otpauth://totp/example', /Base32/],
+    ['otpauth://totp/example?secret=MZ', /Base32/],
+    [base + '&algorithm=MD5', /算法/],
+    [base + '&digits=8', /6 位/],
+    [base + '&period=60', /30 秒/],
+    [base + '&secret=ME', /重复/],
+  ]) {
+    assert.throws(() => totp.parseURI(text), message);
+  }
+});
