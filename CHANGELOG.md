@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.6 - 2026-12-02
+
+- Follow the system light or dark appearance on the authorization page and in the PWA.
+- Apply appearance changes immediately to the OTP settings, scanner dialog, and offline page.
+
 ## v0.1.5 - 2026-12-02
 
 - Add camera scanning and local QR image import to the authorization page and PWA.
