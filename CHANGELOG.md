@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.8 - 2026-12-02
+
+- Support SHA-1, SHA-256, and SHA-512 TOTP validation via the server's `algorithm` setting. Existing configs default to SHA-512.
+- Add `-algorithm` to the key generation command so the provisioning URI matches the configured algorithm.
+- Default the authorization page to the server algorithm and autofill matching OTP codes, including codes imported through QR setup.
+
 ## v0.1.7 - 2026-12-02
 
 - Add a light, dark, and follow-system appearance selector to the authorization page and PWA.
