@@ -175,7 +175,7 @@ func (s *Server) authorize(ip netip.Addr, code string) int {
 	if state.failures >= maxFailures {
 		return http.StatusTooManyRequests
 	}
-	valid, err := totp.ValidateCustom(code, s.cfg.Secret, now, totp.ValidateOpts{Period: 30, Skew: 1, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA512})
+	valid, err := totp.ValidateCustom(code, s.cfg.Secret, now, totp.ValidateOpts{Period: 30, Skew: 1, Digits: otp.DigitsSix, Algorithm: s.cfg.algorithm})
 	if err != nil || !valid {
 		if state.failures == 0 {
 			state.windowUntil = now.Add(attemptWindow)
@@ -202,7 +202,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		renderAuthorizationPage(w, authorizationPage{Duration: s.cfg.grantDuration.String()})
+		renderAuthorizationPage(w, authorizationPage{
+			Duration:  s.cfg.grantDuration.String(),
+			Algorithm: strings.Replace(s.cfg.algorithm.String(), "SHA", "SHA-", 1),
+		})
 	case "/knock":
 		switch r.Method {
 		case http.MethodGet:

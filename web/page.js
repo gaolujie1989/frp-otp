@@ -59,7 +59,7 @@ function startLocalOTP() {
     notice.hidden = !message;
   }
 
-  function setConfig(next) {
+  function setConfig(next, saved = false) {
     config = next;
     if (autoValue !== undefined && code.value === autoValue) code.value = '';
     autoValue = undefined;
@@ -70,7 +70,11 @@ function startLocalOTP() {
       algorithm.value = next.algorithm;
       clear.disabled = false;
       details.open = false;
-      report(next.algorithm === 'SHA-512' ? '' : '当前算法可生成和复制验证码。FRP 授权使用 SHA-512。', 'info');
+      if (serverAlgorithm && next.algorithm !== serverAlgorithm) {
+        report(`FRP 授权使用 ${serverAlgorithm}。请选用相同算法以自动填入验证码。`, 'info');
+      } else {
+        report(saved ? '已保存到本机。' : '', 'success');
+      }
     }
   }
 
@@ -100,7 +104,7 @@ function startLocalOTP() {
       display.textContent = value;
       generated.hidden = false;
       copy.disabled = false;
-      if (settings.algorithm === 'SHA-512' && (!code.value || code.value === autoValue)) {
+      if ((!serverAlgorithm || settings.algorithm === serverAlgorithm) && (!code.value || code.value === autoValue)) {
         code.value = value;
         autoValue = value;
       }
@@ -130,6 +134,9 @@ function startLocalOTP() {
   }
 
   if (!globalThis.crypto?.subtle) return;
+  const serverAlgorithm = panel.dataset.serverAlgorithm;
+  const defaultAlgorithm = serverAlgorithm || algorithm.value;
+  algorithm.value = defaultAlgorithm;
   panel.hidden = false;
   save.disabled = true;
   void loadSettings();
@@ -165,8 +172,7 @@ function startLocalOTP() {
       }
       localStorage.setItem(storageKey, JSON.stringify({ version: 1, secret: value, algorithm: selected }));
       secret.value = '';
-      setConfig({ key, algorithm: selected });
-      if (selected === 'SHA-512') report('已保存到本机。', 'success');
+      setConfig({ key, algorithm: selected }, true);
       await refresh();
     } catch {
       report('浏览器无法保存本机设置。');
@@ -182,7 +188,7 @@ function startLocalOTP() {
       localStorage.removeItem(storageKey);
       setConfig(undefined);
       secret.value = '';
-      algorithm.value = 'SHA-512';
+      algorithm.value = defaultAlgorithm;
       clear.disabled = true;
       report('已清除本机设置。', 'success');
     } catch {

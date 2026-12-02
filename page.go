@@ -48,7 +48,7 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
     </div>
   </div>
   <noscript><p>授权需要启用 JavaScript。</p></noscript>
-  <section id="local-otp" hidden>
+  <section id="local-otp" data-server-algorithm="{{.Algorithm}}" hidden>
     <div id="generated-otp" class="generated" hidden>
       <div>
         <span id="current-otp" class="otp"></span>
@@ -64,7 +64,7 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
       <input id="otp-key" type="password" autocomplete="off" spellcheck="false" placeholder="输入或粘贴密钥">
       <label for="otp-algorithm">算法</label>
       <select id="otp-algorithm">
-        <option value="SHA-512">SHA-512（FRP）</option>
+        <option value="SHA-512">SHA-512</option>
         <option value="SHA-256">SHA-256</option>
         <option value="SHA-1">SHA-1</option>
       </select>
@@ -94,8 +94,9 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
 const pageCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 type authorizationPage struct {
-	Duration string
-	Offline  bool
+	Duration  string
+	Algorithm string
+	Offline   bool
 }
 
 func renderAuthorizationPage(w http.ResponseWriter, page authorizationPage) {
