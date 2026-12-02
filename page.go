@@ -12,11 +12,11 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>FRP 访问授权</title>
-  <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101722" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#1d4ed8">
   <link rel="manifest" href="/pwa/manifest.webmanifest">
   <link rel="icon" href="/pwa/icon-192.png">
   <link rel="apple-touch-icon" href="/pwa/icon-192.png">
+  <script src="/pwa/theme.js"></script>
   <link rel="stylesheet" href="/pwa/page.css">
   <script defer src="/pwa/totp.js"></script>
   <script defer src="/pwa/jsqr.min.js"></script>
@@ -25,7 +25,14 @@ var authorizationTemplate = template.Must(template.New("authorization").Parse(`<
 </head>
 <body>
 <main>
-  <h1>FRP 访问授权</h1>
+  <header class="page-header">
+    <h1>FRP 访问授权</h1>
+    <select id="theme-select" aria-label="外观" hidden>
+      <option value="system">跟随系统</option>
+      <option value="light">亮色模式</option>
+      <option value="dark">暗色模式</option>
+    </select>
+  </header>
   {{if .Offline}}
   <p class="description">当前处于离线模式。验证码仍可生成和复制。<a href="/">联网后重新打开授权页</a>。</p>
   {{else}}

@@ -17,6 +17,7 @@ func TestPWAResources(t *testing.T) {
 		{"/pwa/icon-512.png", "image/png"},
 		{"/pwa/offline", "text/html; charset=utf-8"},
 		{"/pwa/page.css", "text/css; charset=utf-8"},
+		{"/pwa/theme.js", "text/javascript; charset=utf-8"},
 		{"/pwa/page.js", "text/javascript; charset=utf-8"},
 		{"/pwa/totp.js", "text/javascript; charset=utf-8"},
 		{"/pwa/jsqr.min.js", "text/javascript; charset=utf-8"},
@@ -63,6 +64,9 @@ func TestPWAResources(t *testing.T) {
 	w = perform(s, http.MethodGet, "/sw.js", "198.51.100.1:1234", "", "")
 	if strings.Contains(w.Body.String(), "__ASSET_VERSION__") {
 		t.Fatal("service worker cache was not versioned")
+	}
+	if !strings.Contains(w.Body.String(), "'/pwa/theme.js'") {
+		t.Fatal("appearance selection must be available offline")
 	}
 	if !strings.Contains(w.Body.String(), "'/pwa/jsqr.min.js'") || !strings.Contains(w.Body.String(), "'/pwa/qr-import.js'") {
 		t.Fatal("scanner scripts must be available offline")
