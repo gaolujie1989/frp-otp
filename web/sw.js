@@ -5,6 +5,7 @@ const cacheName = prefix + '__ASSET_VERSION__';
 const offlinePage = '/pwa/offline';
 const assets = [
   '/pwa/page.css',
+  '/pwa/theme.js',
   '/pwa/totp.js',
   '/pwa/jsqr.min.js',
   '/pwa/qr-import.js',
