@@ -8,7 +8,7 @@ const script = fs.readFileSync('web/page.js', 'utf8');
 const totpScript = fs.readFileSync('web/totp.js', 'utf8');
 const { webcrypto } = require('node:crypto');
 
-function page(readText, fetch) {
+function page(readText, fetch, localOTP) {
   const elements = {
     code: { addEventListener(type, listener) { this[type] = listener; }, reportValidity() { return /^[0-9]{6}$/.test(this.value); }, value: '999999', focus() { this.focused = true; }, dispatchEvent() {} },
     status: { textContent: '', hidden: true, dataset: {} },
@@ -17,14 +17,41 @@ function page(readText, fetch) {
   };
   const navigator = readText ? { clipboard: { readText } } : {};
   const emptyElement = { addEventListener() {} };
-  vm.runInNewContext(script, {
-    document: { getElementById: id => elements[id] ?? emptyElement },
+  const context = {
+    document: { getElementById: id => elements[id] ?? emptyElement, addEventListener() {} },
     window: { addEventListener() {} },
     Event,
     navigator,
     URLSearchParams,
     fetch,
-  });
+  };
+  if (localOTP) {
+    for (const id of [
+      'local-otp', 'otp-settings', 'otp-key', 'otp-algorithm', 'scan-otp', 'save-otp', 'clear-otp',
+      'generated-otp', 'current-otp', 'otp-countdown', 'copy-otp', 'otp-status',
+    ]) {
+      elements[id] = {
+        addEventListener(type, listener) { this[type] = listener; },
+        dataset: {},
+      };
+    }
+    elements.code.value = '';
+    elements['local-otp'].dataset.serverAlgorithm = localOTP.serverAlgorithm;
+    elements['otp-algorithm'].value = 'SHA-512';
+    Object.assign(context, {
+      crypto: webcrypto,
+      Date: { now: () => 59000 },
+      URL,
+      localStorage: {
+        getItem: () => null,
+        setItem: (key, value) => { localOTP.saved = JSON.parse(value); },
+        removeItem: () => { delete localOTP.saved; },
+      },
+      setInterval() {},
+      startQRImport: onScan => { localOTP.scan = onScan; },
+    });
+  }
+  vm.runInNewContext((localOTP ? totpScript + '\n' : '') + script, context);
   return elements;
 }
 
@@ -116,6 +143,38 @@ test('blocks offline and invalid submissions, handles errors, and permits manual
   assert.match(elements.status.textContent, /手动重试/);
   assert.equal(button.disabled, false);
   assert.equal(calls, 2);
+});
+
+test('defaults to the server algorithm and fills the code from a matching QR import', async () => {
+  const localOTP = { serverAlgorithm: 'SHA-1' };
+  const requests = [];
+  const elements = page(undefined, async (url, options) => {
+    requests.push([url, options.body.toString()]);
+    return { ok: true, json: async () => ({ message: '验证成功' }) };
+  }, localOTP);
+  assert.equal(elements['otp-algorithm'].value, 'SHA-1');
+  localOTP.scan('otpauth://totp/frp-otp:access?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+  await elements['save-otp'].click();
+  assert.equal(localOTP.saved.algorithm, 'SHA-1');
+  assert.equal(elements.code.value, '287082');
+  assert.deepEqual(requests, []);
+  await elements['submit-authorization'].click();
+  assert.deepEqual(requests, [['/knock', 'code=287082']]);
+  elements['clear-otp'].click();
+  assert.equal(elements['otp-algorithm'].value, 'SHA-1');
+  assert.equal(elements.code.value, '');
+});
+
+test('shows but does not autofill a code from a different algorithm', async () => {
+  const localOTP = { serverAlgorithm: 'SHA-256' };
+  const elements = page(undefined, undefined, localOTP);
+  assert.equal(elements['otp-algorithm'].value, 'SHA-256');
+  localOTP.scan('otpauth://totp/frp-otp:access?algorithm=SHA1&secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+  await elements['save-otp'].click();
+  assert.equal(elements['current-otp'].textContent, '287082');
+  assert.equal(elements['copy-otp'].disabled, false);
+  assert.equal(elements.code.value, '');
+  assert.match(elements['otp-status'].textContent, /SHA-256/);
 });
 
 test('TOTP matches RFC 6238 Appendix B for SHA-1, SHA-256 and SHA-512', async () => {

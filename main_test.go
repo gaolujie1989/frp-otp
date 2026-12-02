@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -19,21 +20,50 @@ func TestCLIRejectsPositionalStart(t *testing.T) {
 }
 
 func TestGenerateKeyWithoutConfig(t *testing.T) {
+	for _, tc := range []struct {
+		flag string
+		want otp.Algorithm
+	}{
+		{"", otp.AlgorithmSHA512},
+		{"SHA1", otp.AlgorithmSHA1},
+		{"sha-256", otp.AlgorithmSHA256},
+		{"SHA512", otp.AlgorithmSHA512},
+	} {
+		t.Run(tc.want.String()+"/"+tc.flag, func(t *testing.T) {
+			var out bytes.Buffer
+			args := []string{"-e", "key", "-c", "missing.json"}
+			if tc.flag != "" {
+				args = append(args, "-algorithm", tc.flag)
+			}
+			if err := run(context.Background(), args, &out, &out); err != nil {
+				t.Fatal(err)
+			}
+			lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+			uri := lines[len(lines)-1]
+			parsed, err := url.Parse(uri)
+			if err != nil {
+				t.Fatal(err)
+			}
+			key, err := otp.NewKeyFromURL(uri)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if parsed.Query().Get("algorithm") != tc.want.String() || key.Period() != 30 || key.Digits() != otp.DigitsSix {
+				t.Fatal("generated URI does not match requested TOTP settings")
+			}
+			cfg := Config{Secret: key.Secret(), Algorithm: tc.flag}
+			if err := cfg.validate(); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestGenerateKeyRejectsUnsupportedAlgorithm(t *testing.T) {
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"-e", "key", "-c", "missing.json"}, &out, &out); err != nil {
-		t.Fatal(err)
-	}
-	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	key, err := otp.NewKeyFromURL(lines[len(lines)-1])
-	if err != nil {
-		t.Fatal(err)
-	}
-	if key.Algorithm() != otp.AlgorithmSHA512 || key.Period() != 30 || key.Digits() != otp.DigitsSix {
-		t.Fatal("generated key does not match verification settings")
-	}
-	cfg := Config{Secret: key.Secret()}
-	if err := cfg.validate(); err != nil {
-		t.Fatal(err)
+	err := run(context.Background(), []string{"-e", "key", "-algorithm", "MD5"}, &out, &out)
+	if err == nil || out.Len() != 0 {
+		t.Fatal("unsupported algorithm produced a key")
 	}
 }
 

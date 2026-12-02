@@ -53,6 +53,47 @@ func validCode(t *testing.T) string {
 	return url.Values{"code": {code}}.Encode()
 }
 
+func TestKnockUsesConfiguredAlgorithm(t *testing.T) {
+	for _, tc := range []struct {
+		config, display, secret, code string
+	}{
+		{" sha-1 ", "SHA-1", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "287082"},
+		{"SHA256", "SHA-256", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA", "119246"},
+		{"", "SHA-512", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA", "693936"},
+	} {
+		t.Run(tc.display, func(t *testing.T) {
+			s, err := NewServer(&Config{Secret: tc.secret, Algorithm: tc.config})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// RFC 6238 Appendix B vectors truncated to six digits.
+			s.now = func() time.Time { return time.Unix(59, 0) }
+			peer := "198.51.100.10:1234"
+			page := perform(s, http.MethodGet, "/", peer, "", "").Body.String()
+			if !strings.Contains(page, `data-server-algorithm="`+tc.display+`"`) || strings.Contains(page, tc.secret) {
+				t.Fatal("page must advertise only the configured algorithm")
+			}
+			other := otp.AlgorithmSHA1
+			if tc.display == "SHA-1" {
+				other = otp.AlgorithmSHA512
+			}
+			wrong, err := totp.GenerateCodeCustom(tc.secret, s.now(), totp.ValidateOpts{Period: 30, Digits: otp.DigitsSix, Algorithm: other})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if w := perform(s, http.MethodPost, "/knock", peer, "", "code="+wrong); w.Code != http.StatusUnauthorized {
+				t.Fatalf("code for another algorithm: status %d", w.Code)
+			}
+			if w := perform(s, http.MethodPost, "/knock", peer, "", "code="+tc.code); w.Code != http.StatusOK {
+				t.Fatalf("code for configured algorithm: status %d, body %s", w.Code, w.Body.String())
+			}
+			if denied(t, s, peer) {
+				t.Fatal("correct code did not grant access")
+			}
+		})
+	}
+}
+
 func denied(t *testing.T, s *Server, ip string) bool {
 	t.Helper()
 	body := fmt.Sprintf(`{"version":"0.1.0","op":"NewUserConn","content":{"proxy_name":"any-proxy","proxy_type":"tcp","remote_addr":"%s"}}`, ip)

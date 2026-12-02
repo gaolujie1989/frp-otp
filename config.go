@@ -12,17 +12,34 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/pquerna/otp"
 )
 
 // Config contains the listener, TOTP secret and visitor access policy.
 type Config struct {
 	BindAddress   string   `json:"BindAddress"`
 	Secret        string   `json:"secret"`
+	Algorithm     string   `json:"algorithm"`
 	GrantDuration string   `json:"grant_duration"`
 	TrustNetworks []string `json:"trust_networks"`
 
+	algorithm     otp.Algorithm
 	grantDuration time.Duration
 	trustNetworks []netip.Prefix
+}
+
+func parseOTPAlgorithm(value string) (otp.Algorithm, error) {
+	switch strings.ToUpper(strings.TrimSpace(value)) {
+	case "", "SHA512", "SHA-512":
+		return otp.AlgorithmSHA512, nil
+	case "SHA1", "SHA-1":
+		return otp.AlgorithmSHA1, nil
+	case "SHA256", "SHA-256":
+		return otp.AlgorithmSHA256, nil
+	default:
+		return 0, fmt.Errorf("invalid algorithm %q: use SHA1, SHA256 or SHA512", value)
+	}
 }
 
 func (c *Config) validate() error {
@@ -35,6 +52,10 @@ func (c *Config) validate() error {
 	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(c.Secret)
 	if err != nil || len(secret) < 20 {
 		return errors.New("secret must be a base32 TOTP secret of at least 20 bytes; generate one with -e key")
+	}
+	c.algorithm, err = parseOTPAlgorithm(c.Algorithm)
+	if err != nil {
+		return err
 	}
 	if c.GrantDuration == "" {
 		c.GrantDuration = "4h"
