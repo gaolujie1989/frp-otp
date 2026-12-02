@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.7 - 2026-12-02
+
+- Add a light, dark, and follow-system appearance selector to the authorization page and PWA.
+- Remember the selected appearance in the browser and apply it on the offline page.
+
 ## v0.1.6 - 2026-12-02
 
 - Follow the system light or dark appearance on the authorization page and in the PWA.
